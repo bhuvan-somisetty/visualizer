@@ -18,6 +18,12 @@ interface GittufPolicyPanelProps {
   onDisconnect: () => void
 }
 
+// Principals can approve through the gittuf GitHub app with no signing key,
+// which the policy records as an associated identity in custom metadata.
+function hasGitHubAppIdentity(metadata?: Record<string, string>) {
+  return Object.keys(metadata ?? {}).some((key) => key.includes("github-app"))
+}
+
 export default function GittufPolicyPanel({ repository, initialPolicy, onDisconnect }: GittufPolicyPanelProps) {
   const [policy, setPolicy] = useState<GittufPolicyOverview | null>(initialPolicy ?? null)
   const [policyError, setPolicyError] = useState("")
@@ -159,6 +165,7 @@ export default function GittufPolicyPanel({ repository, initialPolicy, onDisconn
                   <span className="text-gray-900">{principal.id}</span>
                   <span className="text-gray-500">
                     {principal.keyCount} {principal.keyCount === 1 ? "key" : "keys"}
+                    {hasGitHubAppIdentity(principal.metadata) ? " · GitHub app" : ""}
                   </span>
                 </li>
               ))}
