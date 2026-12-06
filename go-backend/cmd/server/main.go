@@ -53,6 +53,12 @@ func main() {
 	router.POST("/metadata-local-single", handlers.GetMetadataLocalSingle)
 	router.POST("/policy-query-local", handlers.QueryPolicyLocal)
 
+	// Endpoints backed by the gittuf library
+	router.POST("/gittuf/policy", handlers.GittufPolicy)
+	router.POST("/gittuf/policy-local", handlers.GittufPolicyLocal)
+	router.POST("/gittuf/verify", handlers.GittufVerify)
+	router.POST("/gittuf/verify-local", handlers.GittufVerifyLocal)
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"

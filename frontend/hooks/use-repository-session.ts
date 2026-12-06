@@ -4,6 +4,7 @@ import { useState } from "react"
 import { demoVisualizerData } from "@/lib/demo-visualizer-fixture"
 import type { DemoVisualizerData } from "@/lib/demo-visualizer.types"
 import { RepositoryHandler, type RepositoryInfo } from "@/lib/repository-handler"
+import { fetchGittufPolicy, type GittufPolicyOverview } from "@/lib/gittuf-api"
 
 export function useRepositorySession() {
   const [isLoading, setIsLoading] = useState(false)
@@ -12,6 +13,7 @@ export function useRepositorySession() {
   const [currentRepositoryData, setCurrentRepositoryData] = useState<DemoVisualizerData | null>(null)
   const [showRepositorySelector, setShowRepositorySelector] = useState(true)
   const [repositoryHandler] = useState(() => new RepositoryHandler())
+  const [gittufPolicy, setGittufPolicy] = useState<GittufPolicyOverview | null>(null)
 
   const handleTryDemo = async (onSuccess?: () => void) => {
     const demoRepository: RepositoryInfo = demoVisualizerData.repository
@@ -40,7 +42,8 @@ export function useRepositorySession() {
 
     try {
       await repositoryHandler.setRepository(repoInfo)
-      await repositoryHandler.fetchCommits()
+      // Loading the policy with gittuf also checks that the repository uses gittuf.
+      setGittufPolicy(await fetchGittufPolicy(repoInfo))
       setShowRepositorySelector(false)
       if (onSuccess) onSuccess()
     } catch (err) {
@@ -70,11 +73,13 @@ export function useRepositorySession() {
     setError("")
     setCurrentRepository(null)
     setCurrentRepositoryData(null)
+    setGittufPolicy(null)
     setShowRepositorySelector(true)
   }
 
   return {
     currentRepositoryData,
+    gittufPolicy,
     isLoading,
     error,
     currentRepository,

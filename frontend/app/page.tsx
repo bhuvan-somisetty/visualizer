@@ -2,6 +2,7 @@
 
 import RepositorySelector from "@/screens/repository/repository-selector"
 import VisualizerWorkspace from "@/screens/visualizer/visualizer-workspace"
+import GittufPolicyPanel from "@/screens/gittuf/gittuf-policy-panel"
 
 import Header from "@/components/app/header"
 import { useRepositorySession } from "@/hooks/use-repository-session"
@@ -12,6 +13,7 @@ export default function Home() {
     error,
     currentRepository,
     currentRepositoryData,
+    gittufPolicy,
     showRepositorySelector,
     handleDisconnect,
     handleTryDemo,
@@ -41,7 +43,11 @@ export default function Home() {
             />
           )}
 
-          {currentRepository && !showRepositorySelector && (
+          {currentRepository && !showRepositorySelector && !currentRepositoryData && (
+            <GittufPolicyPanel repository={currentRepository} initialPolicy={gittufPolicy} onDisconnect={handleDisconnect} />
+          )}
+
+          {currentRepository && !showRepositorySelector && currentRepositoryData && (
             <VisualizerWorkspace
               repository={currentRepository}
               workspaceData={currentRepositoryData}
