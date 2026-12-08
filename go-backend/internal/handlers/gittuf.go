@@ -10,6 +10,7 @@ import (
 	"github.com/gittuf/visualizer/go-backend/internal/logger"
 	"github.com/gittuf/visualizer/go-backend/internal/models"
 	"github.com/gittuf/visualizer/go-backend/internal/services"
+	"github.com/gittuf/visualizer/go-backend/internal/validation"
 
 	"github.com/gin-gonic/gin"
 )
@@ -95,6 +96,14 @@ func GittufVerifyLocal(c *gin.Context) {
 }
 
 func loadRemoteRepoForGittuf(c *gin.Context, url, endpoint string) (string, func(), bool) {
+	if err := validation.ValidateRemoteURL(url); err != nil {
+		c.JSON(http.StatusBadRequest, models.ErrorResponse{
+			Error: err.Error(),
+			Code:  http.StatusBadRequest,
+		})
+		return "", nil, false
+	}
+
 	repoPath, cleanup, err := services.CloneForGittuf(url)
 	if err != nil {
 		logger.Sugar.Errorf("Exception in %s: %v", endpoint, err)
