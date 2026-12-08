@@ -51,23 +51,27 @@ func main() {
 	// health check endpoint
 	router.GET("/health", handlers.Health)
 
-	// Remote repository endpoints
-	router.POST("/commits", handlers.ListCommits)
-	router.POST("/metadata", handlers.GetMetadata)
-	router.POST("/metadata-single", handlers.GetMetadataSingle)
-	router.POST("/policy-query", handlers.QueryPolicyRemote)
-
-	// Local repository endpoints
-	router.POST("/commits-local", handlers.ListCommitsLocal)
-	router.POST("/metadata-local", handlers.GetMetadataLocal)
-	router.POST("/metadata-local-single", handlers.GetMetadataLocalSingle)
-	router.POST("/policy-query-local", handlers.QueryPolicyLocal)
-
 	// Endpoints backed by the gittuf library
 	router.POST("/gittuf/policy", handlers.GittufPolicy)
-	router.POST("/gittuf/policy-local", handlers.GittufPolicyLocal)
 	router.POST("/gittuf/verify", handlers.GittufVerify)
-	router.POST("/gittuf/verify-local", handlers.GittufVerifyLocal)
+
+	// A hosted instance (VISUALIZER_HOSTED=true) must not read folders on the
+	// server, and only serves the gittuf endpoints above.
+	if os.Getenv("VISUALIZER_HOSTED") != "true" {
+		// Remote repository endpoints
+		router.POST("/commits", handlers.ListCommits)
+		router.POST("/metadata", handlers.GetMetadata)
+		router.POST("/metadata-single", handlers.GetMetadataSingle)
+		router.POST("/policy-query", handlers.QueryPolicyRemote)
+
+		// Local repository endpoints
+		router.POST("/commits-local", handlers.ListCommitsLocal)
+		router.POST("/metadata-local", handlers.GetMetadataLocal)
+		router.POST("/metadata-local-single", handlers.GetMetadataLocalSingle)
+		router.POST("/policy-query-local", handlers.QueryPolicyLocal)
+		router.POST("/gittuf/policy-local", handlers.GittufPolicyLocal)
+		router.POST("/gittuf/verify-local", handlers.GittufVerifyLocal)
+	}
 
 	port := os.Getenv("PORT")
 	if port == "" {
