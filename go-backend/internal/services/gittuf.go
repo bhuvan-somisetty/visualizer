@@ -98,6 +98,11 @@ func GittufPolicyOverview(ctx context.Context, repoPath string) (models.GittufPo
 		GlobalRules: []models.GittufGlobalRule{},
 	}
 
+	tip := rslTip(repoPath)
+	if cached, ok := cachedPolicy(tip); ok {
+		return cached, nil
+	}
+
 	repo, err := loadGittufRepo(repoPath)
 	if err != nil {
 		return overview, err
@@ -149,6 +154,7 @@ func GittufPolicyOverview(ctx context.Context, repoPath string) (models.GittufPo
 		overview.GlobalRules = append(overview.GlobalRules, entry)
 	}
 
+	storePolicy(tip, overview)
 	return overview, nil
 }
 
@@ -165,12 +171,26 @@ func GittufVerifyRefs(ctx context.Context, repoPath string, refs []string, lates
 		opts = append(opts, verifyopts.WithLatestOnly())
 	}
 
+	tip := rslTip(repoPath)
 	results := make([]models.GittufVerifyResult, 0, len(refs))
 	for _, ref := range refs {
+		target := refTarget(repoPath, ref)
+		key := verifyCacheKey(tip, ref, target, latestOnly)
+		canCache := tip != "" && target != ""
+		if canCache {
+			if cached, ok := cachedVerify(key); ok {
+				results = append(results, cached)
+				continue
+			}
+		}
+
 		result := models.GittufVerifyResult{Ref: ref, Verified: true}
 		if err := repo.VerifyRef(ctx, ref, opts...); err != nil {
 			result.Verified = false
 			result.Error = err.Error()
+		}
+		if canCache {
+			verifyResults.Store(key, result)
 		}
 		results = append(results, result)
 	}
