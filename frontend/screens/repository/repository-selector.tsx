@@ -270,7 +270,7 @@ export default function RepositorySelector({
               </div>
             </div>
 
-            {currentRepository && (
+            {currentRepository && !error && (
               <div className="space-y-3">
                 <h3 className="text-[20px] font-normal leading-[1.3] text-black">Metadata Found:</h3>
                 <div
@@ -283,7 +283,8 @@ export default function RepositorySelector({
               </div>
             )}
 
-            {validationStatus && (
+            {/* Once loading fails, the success message would contradict the error shown below. */}
+            {validationStatus && !(validationStatus.isValid && error) && (
               <div
                 className="flex items-start gap-3 rounded-[5px] border px-4 py-3 text-[14px]"
                 style={{
