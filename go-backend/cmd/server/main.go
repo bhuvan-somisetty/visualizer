@@ -12,6 +12,7 @@ import (
 
 	"github.com/gittuf/visualizer/go-backend/internal/handlers"
 	"github.com/gittuf/visualizer/go-backend/internal/logger"
+	"github.com/gittuf/visualizer/go-backend/internal/services"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -77,6 +78,8 @@ func main() {
 	if port == "" {
 		port = "8080"
 	}
+
+	services.WarmUp()
 
 	if err := router.Run(":" + port); err != nil {
 		logger.Sugar.Fatal(err)
