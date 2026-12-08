@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log"
 	"os"
+	"strings"
 
 	"github.com/gittuf/visualizer/go-backend/internal/handlers"
 	"github.com/gittuf/visualizer/go-backend/internal/logger"
@@ -35,6 +36,13 @@ func main() {
 	config.AllowOrigins = []string{
 		"http://localhost:3000",
 		"http://localhost:5173",
+	}
+	// ALLOWED_ORIGINS adds the frontend's address for hosted deployments, as a
+	// comma-separated list.
+	for _, origin := range strings.Split(os.Getenv("ALLOWED_ORIGINS"), ",") {
+		if origin = strings.TrimSpace(origin); origin != "" {
+			config.AllowOrigins = append(config.AllowOrigins, origin)
+		}
 	}
 	config.AllowMethods = []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"}
 	config.AllowHeaders = []string{"Origin", "Content-Type", "Accept", "Authorization"}
