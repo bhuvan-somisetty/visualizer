@@ -28,6 +28,10 @@ interface ValidationDetails {
 const SURFACE_BORDER = "var(--secondary-color)"
 const CONTROL_BORDER = "var(--tertiary-color)"
 const PARAGRAPH_COLOR = "var(--dark-gray)"
+
+// A hosted deployment can't read folders on the visitor's computer, so the
+// local repository option is hidden there.
+const isHostedDeployment = process.env.NEXT_PUBLIC_VISUALIZER_HOSTED === "true"
 const BUTTON_COLOR = "var(--secondary-color)"
 const REMOTE_REPOSITORY_HOSTS = {
   "github.com": "GitHub",
@@ -215,32 +219,36 @@ export default function RepositorySelector({
                 </div>
               </form>
 
-              <div className="text-center text-[20px] leading-none text-black">or</div>
+              {!isHostedDeployment && (
+                <>
+                  <div className="text-center text-[20px] leading-none text-black">or</div>
 
-              <form onSubmit={handleLocalSubmit} className="space-y-2">
-                <p className="text-[14px] leading-[1.4]" style={{ color: PARAGRAPH_COLOR }}>
-                  Select a local Git repository folder from your computer that contains gittuf security metadata
-                </p>
-                <div className="flex flex-col gap-3 md:flex-row md:items-center">
-                  <Input
-                    type="text"
-                    placeholder="/path/to/local/repo"
-                    value={localPath}
-                    onChange={(e) => setLocalPath(e.target.value)}
-                    disabled={isLoading}
-                    className="h-11 rounded-[5px] border px-4 text-[16px] text-black placeholder:text-[var(--dark-gray)] focus-visible:ring-0 focus-visible:ring-offset-0 md:text-[16px]"
-                    style={{ borderColor: CONTROL_BORDER }}
-                  />
-                  <Button
-                    type="submit"
-                    disabled={isLoading || !localPath.trim()}
-                    className="h-11 min-w-[120px] rounded-[5px] border px-6 text-[16px] font-normal text-black shadow-none hover:opacity-90 disabled:opacity-100"
-                    style={{ backgroundColor: BUTTON_COLOR, borderColor: CONTROL_BORDER }}
-                  >
-                    {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Connect"}
-                  </Button>
-                </div>
-              </form>
+                  <form onSubmit={handleLocalSubmit} className="space-y-2">
+                    <p className="text-[14px] leading-[1.4]" style={{ color: PARAGRAPH_COLOR }}>
+                      Select a local Git repository folder from your computer that contains gittuf security metadata
+                    </p>
+                    <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                      <Input
+                        type="text"
+                        placeholder="/path/to/local/repo"
+                        value={localPath}
+                        onChange={(e) => setLocalPath(e.target.value)}
+                        disabled={isLoading}
+                        className="h-11 rounded-[5px] border px-4 text-[16px] text-black placeholder:text-[var(--dark-gray)] focus-visible:ring-0 focus-visible:ring-offset-0 md:text-[16px]"
+                        style={{ borderColor: CONTROL_BORDER }}
+                      />
+                      <Button
+                        type="submit"
+                        disabled={isLoading || !localPath.trim()}
+                        className="h-11 min-w-[120px] rounded-[5px] border px-6 text-[16px] font-normal text-black shadow-none hover:opacity-90 disabled:opacity-100"
+                        style={{ backgroundColor: BUTTON_COLOR, borderColor: CONTROL_BORDER }}
+                      >
+                        {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Connect"}
+                      </Button>
+                    </div>
+                  </form>
+                </>
+              )}
             </div>
           </div>
 
