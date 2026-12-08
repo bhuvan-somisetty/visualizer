@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"sort"
+	"time"
 
 	"github.com/gittuf/gittuf/experimental/gittuf"
 	verifyopts "github.com/gittuf/gittuf/experimental/gittuf/options/verify"
@@ -33,10 +34,22 @@ var ErrNotGittufRepo = errors.New("this repository does not use gittuf yet (no r
 type thresholdRule interface{ GetThreshold() int }
 type namespacedRule interface{ GetProtectedNamespaces() []string }
 
+// cloneTimeout bounds how long cloning and fetching a repository may take, so a
+// very large or slow repository can't hold a request open forever.
+const cloneTimeout = 5 * time.Minute
+
 // Clones a repository as a bare repository with all branches and gittuf refs,
-// so that gittuf itself can read the policy and the RSL.
-// Returns the temporary directory path and cleanup function
+// so that gittuf itself can read the policy and the RSL. When GITTUF_CACHE_DIR
+// is set, the clone is kept there and later requests only fetch what is new.
+// Returns the repository path and a cleanup function
 func CloneForGittuf(url string) (string, func(), error) {
+	ctx, cancel := context.WithTimeout(context.Background(), cloneTimeout)
+	defer cancel()
+
+	if baseDir := cloneCacheDir(); baseDir != "" {
+		return cloneCached(ctx, baseDir, url)
+	}
+
 	tempDir, err := os.MkdirTemp("", "gittuf-viz-*")
 	if err != nil {
 		return "", nil, fmt.Errorf("failed to create temp directory: %w", err)
@@ -47,24 +60,32 @@ func CloneForGittuf(url string) (string, func(), error) {
 		os.RemoveAll(tempDir)
 	}
 
-	repo, err := git.PlainClone(tempDir, true, &git.CloneOptions{URL: url})
+	repo, err := git.PlainCloneContext(ctx, tempDir, true, &git.CloneOptions{URL: url})
 	if err != nil {
 		cleanup()
 		return "", nil, fmt.Errorf("failed to clone repository: %w", err)
 	}
 
-	err = repo.Fetch(&git.FetchOptions{
+	if err := fetchBranchesAndGittufRefs(ctx, repo); err != nil {
+		cleanup()
+		return "", nil, err
+	}
+
+	return tempDir, cleanup, nil
+}
+
+func fetchBranchesAndGittufRefs(ctx context.Context, repo *git.Repository) error {
+	err := repo.FetchContext(ctx, &git.FetchOptions{
 		RefSpecs: []config.RefSpec{
 			"+refs/heads/*:refs/heads/*",
 			"+refs/gittuf/*:refs/gittuf/*",
 		},
 	})
 	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
-		cleanup()
-		return "", nil, fmt.Errorf("failed to fetch branches and gittuf refs: %w", err)
+		return fmt.Errorf("failed to fetch branches and gittuf refs: %w", err)
 	}
 
-	return tempDir, cleanup, nil
+	return nil
 }
 
 // Uses gittuf to list the rules (including delegated rules), the principals
